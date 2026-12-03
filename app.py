@@ -47,10 +47,11 @@ def train_if_needed():
         os.makedirs("models", exist_ok=True)
         joblib.dump(pipeline, "models/wetland_model.joblib")
 
-train_if_needed()
+with st.spinner("Setting up model for first time... please wait 30 seconds ⏳"):
+    train_if_needed()
 
 # --- Load model ---
-# --- Train model if it doesn't exist ---
+
 
 
 # --- Load model ---
