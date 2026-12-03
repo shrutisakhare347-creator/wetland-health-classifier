@@ -5,11 +5,11 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import joblib
-from sklearn.preprocessing import LabelEncoder
-import sys
 import os
+import sys
+from sklearn.preprocessing import LabelEncoder
 
-# Add src folder to path so we can import utils
+# Add src folder to path
 sys.path.append(os.path.join(os.path.dirname(__file__), "src"))
 from utils import get_threat_breakdown, get_health_color, get_health_emoji
 
@@ -20,21 +20,26 @@ st.set_page_config(
     layout="wide"
 )
 
-# --- Load model ---
+# --- Country list ---
+COUNTRIES = ["India", "Brazil", "USA", "Australia", "Kenya",
+             "Indonesia", "Germany", "China", "Canada", "Bangladesh"]
+
+le = LabelEncoder()
+le.fit(COUNTRIES)
+
 # --- Train model if it doesn't exist ---
 def train_if_needed():
     if not os.path.exists("models/wetland_model.joblib"):
-        import numpy as np
         from sklearn.model_selection import train_test_split
-        from sklearn.preprocessing import StandardScaler, LabelEncoder
+        from sklearn.preprocessing import StandardScaler
         from sklearn.ensemble import RandomForestClassifier
         from sklearn.pipeline import Pipeline
         df = pd.read_csv("data/wetland_data.csv")
         le_train = LabelEncoder()
         df["country_code"] = le_train.fit_transform(df["country"])
-        FEATURES = ["wetland_area_ha","water_quality_index","threat_score",
-                    "agri_runoff","urban_pressure","drainage_conversion",
-                    "invasive_species","climate_water_stress","year","country_code"]
+        FEATURES = ["wetland_area_ha", "water_quality_index", "threat_score",
+                    "agri_runoff", "urban_pressure", "drainage_conversion",
+                    "invasive_species", "climate_water_stress", "year", "country_code"]
         X = df[FEATURES]
         y = df["health_class"]
         X_train, X_test, y_train, y_test = train_test_split(
@@ -47,22 +52,20 @@ def train_if_needed():
         os.makedirs("models", exist_ok=True)
         joblib.dump(pipeline, "models/wetland_model.joblib")
 
-with st.spinner("Setting up model for first time... please wait 30 seconds ⏳"):
+# --- Load model ---
+@st.cache_resource
+def load_model():
     train_if_needed()
+    return joblib.load("models/wetland_model.joblib")
 
-# --- Load model ---
+# --- Load dataset ---
+@st.cache_data
+def load_data():
+    return pd.read_csv("data/wetland_data.csv")
 
-
-
-# --- Load model ---
-
-
-# --- Country list and encoder ---
-COUNTRIES = ["India", "Brazil", "USA", "Australia", "Kenya",
-             "Indonesia", "Germany", "China", "Canada", "Bangladesh"]
-
-le = LabelEncoder()
-le.fit(COUNTRIES)
+# Load everything at startup
+model = load_model()
+df = load_data()
 
 # --- Tabs ---
 tab1, tab2, tab3 = st.tabs(["🔍 Classifier", "📊 Data Explorer", "ℹ️ About"])
@@ -83,11 +86,11 @@ with tab1:
 
     st.sidebar.markdown("---")
     st.sidebar.subheader("Threat Factors (0–100)")
-    agri       = st.sidebar.slider("Agricultural Runoff",   0.0, 100.0, 50.0)
-    urban      = st.sidebar.slider("Urban Pressure",        0.0, 100.0, 50.0)
-    drainage   = st.sidebar.slider("Drainage Conversion",   0.0, 100.0, 50.0)
-    invasive   = st.sidebar.slider("Invasive Species",      0.0, 100.0, 40.0)
-    climate    = st.sidebar.slider("Climate Water Stress",  0.0, 100.0, 50.0)
+    agri     = st.sidebar.slider("Agricultural Runoff",  0.0, 100.0, 50.0)
+    urban    = st.sidebar.slider("Urban Pressure",       0.0, 100.0, 50.0)
+    drainage = st.sidebar.slider("Drainage Conversion",  0.0, 100.0, 50.0)
+    invasive = st.sidebar.slider("Invasive Species",     0.0, 100.0, 40.0)
+    climate  = st.sidebar.slider("Climate Water Stress", 0.0, 100.0, 50.0)
 
     # Calculate threat score
     threat_score = (0.30 * agri + 0.25 * urban + 0.20 * drainage +
@@ -140,7 +143,7 @@ with tab1:
     # Threat breakdown chart
     st.subheader("Threat Factor Breakdown")
     fig = get_threat_breakdown(agri, urban, drainage, invasive, climate)
-    st.plotly_chart(fig, width='stretch')
+    st.plotly_chart(fig)
 
 # ===================== TAB 2: DATA EXPLORER =====================
 with tab2:
@@ -156,7 +159,7 @@ with tab2:
     st.bar_chart(df["health_class"].value_counts())
 
     st.subheader("Sample Data")
-    st.dataframe(df.head(20), width='stretch')
+    st.dataframe(df.head(20))
 
 # ===================== TAB 3: ABOUT =====================
 with tab3:
