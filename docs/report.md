@@ -21,7 +21,17 @@
 ---
 
 ## Model Results
-*(To be filled in after Phase 4)*
+
+- **Baseline (Logistic Regression) Accuracy:** 87.8%
+- **Random Forest Accuracy:** 85%
+- **Top features:** Water Quality Index (31%), Threat Score (22%), Agricultural Runoff (12%)
+- The model performs best on "At Risk" and "Healthy" classes (F1 = 0.87)
+- "Degraded" class is harder to predict (F1 = 0.70) due to fewer training samples
+
+### Confusion Matrix (Random Forest)
+- Most Healthy wetlands correctly predicted ✅
+- Some At Risk wetlands misclassified as Degraded
+- Very few Healthy wetlands misclassified 
 
 ## Conclusions
 *(To be filled in after Phase 8)*
