@@ -21,18 +21,40 @@ st.set_page_config(
 )
 
 # --- Load model ---
-@st.cache_resource
-def load_model():
-    return joblib.load("models/wetland_model.joblib")
+# --- Train model if it doesn't exist ---
+def train_if_needed():
+    if not os.path.exists("models/wetland_model.joblib"):
+        import numpy as np
+        from sklearn.model_selection import train_test_split
+        from sklearn.preprocessing import StandardScaler, LabelEncoder
+        from sklearn.ensemble import RandomForestClassifier
+        from sklearn.pipeline import Pipeline
+        df = pd.read_csv("data/wetland_data.csv")
+        le_train = LabelEncoder()
+        df["country_code"] = le_train.fit_transform(df["country"])
+        FEATURES = ["wetland_area_ha","water_quality_index","threat_score",
+                    "agri_runoff","urban_pressure","drainage_conversion",
+                    "invasive_species","climate_water_stress","year","country_code"]
+        X = df[FEATURES]
+        y = df["health_class"]
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=0.2, random_state=42, stratify=y)
+        pipeline = Pipeline([
+            ("scaler", StandardScaler()),
+            ("model", RandomForestClassifier(n_estimators=100, random_state=42))
+        ])
+        pipeline.fit(X_train, y_train)
+        os.makedirs("models", exist_ok=True)
+        joblib.dump(pipeline, "models/wetland_model.joblib")
 
-model = load_model()
+train_if_needed()
 
-# --- Load dataset for explorer tab ---
-@st.cache_data
-def load_data():
-    return pd.read_csv("data/wetland_data.csv")
+# --- Load model ---
+# --- Train model if it doesn't exist ---
 
-df = load_data()
+
+# --- Load model ---
+
 
 # --- Country list and encoder ---
 COUNTRIES = ["India", "Brazil", "USA", "Australia", "Kenya",
